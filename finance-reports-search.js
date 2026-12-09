@@ -5,9 +5,10 @@
   const safeText=v=>String(v==null?"":v);
   const escHtml=v=>typeof U.esc==="function"?U.esc(safeText(v)):safeText(v).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
   const moneyFmt=v=>typeof U.money==="function"?U.money(Number(v||0)):Number(v||0).toFixed(2);
-  const currency=()=>safeText(U.state?.settings?.currency||"EGP");
-  const accountName=id=>(U.state?.financeAccounts||[]).find(a=>String(a.id)===String(id))?.account_name||"-";
+  const currency=()=>safeText(appState().settings?.currency||"EGP");
+  const accountName=id=>(appState().financeAccounts||[]).find(a=>String(a.id)===String(id))?.account_name||"-";
   const norm=v=>safeText(v).trim().toLocaleLowerCase("ar");
+  const appState=()=>{try{return state||{};}catch(_){return {};}};
 
   function attachPeopleSearch(){
     const modal=document.getElementById("modal");
@@ -71,7 +72,7 @@
     const q=norm(document.getElementById("salehExpenseReportSearch")?.value||"");
     const from=document.getElementById("salehExpenseReportFrom")?.value||"";
     const to=document.getElementById("salehExpenseReportTo")?.value||"";
-    const all=Array.isArray(U.state?.financeTransactions)?U.state.financeTransactions:[];
+    const all=Array.isArray(appState().financeTransactions)?appState().financeTransactions:[];
     const rows=all.filter(x=>{
       if(String(x.transaction_type||"").toLowerCase()!=="expense")return false;
       const date=safeText(x.transaction_date).slice(0,10);
