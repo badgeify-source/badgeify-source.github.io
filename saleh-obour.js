@@ -126,8 +126,20 @@
   }
   function injectStyles(){
     if(document.getElementById("salehObourStyles"))return;
-    const st=document.createElement("style");st.id="salehObourStyles";st.textContent=".obour-card{margin-top:16px;scroll-margin-top:20px}.obour-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}.obour-kpis>div{padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--panel2);min-width:0}.obour-kpis span,.obour-kpis small{display:block;color:var(--muted);font-size:10px}.obour-kpis b{display:block;font-size:19px;margin:5px 0;overflow-wrap:anywhere}.obour-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}.obour-actions button{flex:1;min-width:150px}.obour-actions button:disabled{opacity:.45;cursor:not-allowed}.obour-pending-list{max-height:310px;overflow:auto;border:1px solid var(--border);border-radius:12px}.obour-pending-row{display:flex;align-items:center;gap:10px;padding:11px;border-bottom:1px solid var(--border);font-size:12px}.obour-pending-row:last-child{border-bottom:0}.obour-pending-row input{width:17px;height:17px}.obour-pending-row span{flex:1}.obour-select-actions{display:flex;gap:8px;margin-bottom:9px}.obour-total-line{display:flex;justify-content:space-between;gap:12px;margin-top:13px;padding:13px;border-radius:12px;background:var(--panel2)}.obour-total-line b{color:var(--green)}@media(max-width:750px){.obour-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.obour-kpis b{font-size:16px}.obour-actions{flex-direction:column}.obour-actions button{width:100%}}";document.head.appendChild(st);
+    const st=document.createElement("style");st.id="salehObourStyles";st.textContent=".saleh-obour-launcher{display:flex;justify-content:flex-start;margin-top:16px}.saleh-obour-launcher button{min-width:180px}.obour-card{margin-top:16px;scroll-margin-top:20px}.obour-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}.obour-kpis>div{padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--panel2);min-width:0}.obour-kpis span,.obour-kpis small{display:block;color:var(--muted);font-size:10px}.obour-kpis b{display:block;font-size:19px;margin:5px 0;overflow-wrap:anywhere}.obour-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}.obour-actions button{flex:1;min-width:150px}.obour-actions button:disabled{opacity:.45;cursor:not-allowed}.obour-pending-list{max-height:310px;overflow:auto;border:1px solid var(--border);border-radius:12px}.obour-pending-row{display:flex;align-items:center;gap:10px;padding:11px;border-bottom:1px solid var(--border);font-size:12px}.obour-pending-row:last-child{border-bottom:0}.obour-pending-row input{width:17px;height:17px}.obour-pending-row span{flex:1}.obour-select-actions{display:flex;gap:8px;margin-bottom:9px}.obour-total-line{display:flex;justify-content:space-between;gap:12px;margin-top:13px;padding:13px;border-radius:12px;background:var(--panel2)}.obour-total-line b{color:var(--green)}@media(max-width:750px){.obour-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.obour-kpis b{font-size:16px}.obour-actions{flex-direction:column}.obour-actions button{width:100%}}";document.head.appendChild(st);
   }
+  let obourSectionVisible=false;
+  W.toggleSalehObourSection=function(){
+    obourSectionVisible=!obourSectionVisible;
+    const section=document.getElementById("salehObourDaily");
+    const button=document.getElementById("salehObourToggleButton");
+    if(section)section.style.display=obourSectionVisible?"":"none";
+    if(button){
+      button.innerHTML='<i class="fa-solid fa-shop"></i> سوق العبور '+(obourSectionVisible?'— إخفاء':'— فتح');
+      button.setAttribute("aria-expanded",obourSectionVisible?"true":"false");
+    }
+    if(obourSectionVisible)section?.scrollIntoView({behavior:"smooth",block:"start"});
+  };
   const oldRender=W.renderPersonalFinance;
   if(typeof oldRender==="function"){
     W.renderPersonalFinance=function(){
@@ -135,9 +147,32 @@
       const host=document.getElementById("content");
       if(!host||state.page!=="personalFinance")return;
       injectStyles();
+      const donations=host.querySelector(".saleh-donations-card");
+      let launcher=document.getElementById("salehObourLauncher");
+      if(!launcher){
+        launcher=document.createElement("div");
+        launcher.id="salehObourLauncher";
+        launcher.className="saleh-obour-launcher";
+        launcher.innerHTML='<button id="salehObourToggleButton" type="button" class="gold-btn" onclick="toggleSalehObourSection()" aria-expanded="false"><i class="fa-solid fa-shop"></i> سوق العبور — فتح</button>';
+        if(donations)donations.insertAdjacentElement("afterend",launcher);
+        else host.appendChild(launcher);
+      }
       let box=document.getElementById("salehObourDaily");
-      if(!box){box=document.createElement("div");box.id="salehObourDaily";const hero=host.querySelector(".finance-hero");if(hero)hero.insertAdjacentElement("afterend",box);else host.appendChild(box);}
-      box.outerHTML=renderCard();
+      if(!box){
+        box=document.createElement("div");
+        box.id="salehObourDaily";
+        launcher.insertAdjacentElement("afterend",box);
+      }
+      box.innerHTML=renderCard().replace('id="salehObourDaily" class="card obour-card"','class="card obour-card"');
+      box.style.display=obourSectionVisible?"":"none";
+      const toggle=document.getElementById("salehObourToggleButton");
+      if(toggle){
+        toggle.innerHTML='<i class="fa-solid fa-shop"></i> سوق العبور '+(obourSectionVisible?'— إخفاء':'— فتح');
+        toggle.setAttribute("aria-expanded",obourSectionVisible?"true":"false");
+      }
+      // Keep the launcher and its section at the very bottom, after donations.
+      if(donations&&launcher.previousElementSibling!==donations)donations.insertAdjacentElement("afterend",launcher);
+      if(launcher.nextElementSibling!==box)launcher.insertAdjacentElement("afterend",box);
     };
   }
   const oldRefresh=W.refresh;
