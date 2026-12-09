@@ -11935,9 +11935,12 @@ function renderPersonalFinance(){
   const bal=id=>financeBalance(id);
   const accountBal=type=>{const a=financeAccount(type);return a?bal(a.id):0;};
   const cash=accountBal('cash'),vod=accountBal('vodafone_cash'),insta=accountBal('instapay'),maksabAccount=A.find(a=>String(a.account_name||'').trim().toLowerCase()==='مكسب'),maksab=maksabAccount?bal(maksabAccount.id):0;
-  // إجمالي الأموال بالجنيه يضم الحسابات المصرية فقط؛ أرصدة المنصات منفصلة بعملة USDT.
+  // رصيد سوق العبور المحوش يظهر كبطاقة مستقلة ولا يدخل في إجمالي الأموال.
+  const obourSavingsAccount=A.find(a=>String(a.account_name||'').trim()==='رصيد سوق العبور');
+  const obourSavings=obourSavingsAccount?bal(obourSavingsAccount.id):0;
+  // إجمالي الأموال بالجنيه يضم الحسابات المصرية فقط؛ أرصدة المنصات وسوق العبور المحوش منفصلة.
   const platformAccountNames=['Bybit Saleh','Bybit Mahmoud','Binance'];
-  const fiatAccounts=A.filter(a=>!platformAccountNames.includes(String(a.account_name||''))&&!(typeof window.isSalehPlatformAccount==='function'&&window.isSalehPlatformAccount(a)));
+  const fiatAccounts=A.filter(a=>String(a.account_name||'').trim()!=='رصيد سوق العبور'&&!platformAccountNames.includes(String(a.account_name||''))&&!(typeof window.isSalehPlatformAccount==='function'&&window.isSalehPlatformAccount(a)));
   const total=fiatAccounts.reduce((s,a)=>s+bal(a.id),0);
   const m=monthKey(new Date());
   const monthRows=T.filter(x=>String(x.transaction_date||'').slice(0,7)===m);
@@ -11973,7 +11976,8 @@ function renderPersonalFinance(){
    ['🎒 الكاش / الجيب',cash,'fa-bag-shopping','saleh-pocket-card'],
    ['🔴 Vodafone Cash',vod,'fa-mobile-screen-button','saleh-vodafone-card'],
    ['🟣 InstaPay',insta,'fa-building-columns','saleh-instapay-card'],
-   ['🟠 مكسب',maksab,'fa-wallet','saleh-maksab-card']
+   ['🟠 مكسب',maksab,'fa-wallet','saleh-maksab-card'],
+   ['💰 سوق العبور — المحوش',obourSavings,'fa-piggy-bank','saleh-obour-savings-card']
   ];
 
   const accountCards=fiatAccounts.map(a=>'<div class="finance-account-card" style="display:flex;flex-wrap:wrap;align-items:flex-start"><div class="finance-account-top" style="flex:1 1 65%;min-width:160px"><div class="finance-account-icon">'+(a.account_type==='instapay'?'<img class="saleh-logo-img instapay" src="https://commons.wikimedia.org/wiki/Special:FilePath/InstaPay_Logo.png" alt="InstaPay" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-block\'"><i class="fa-solid fa-building-columns" style="display:none"></i>':a.account_type==='vodafone_cash'?'<img class="saleh-logo-img vodafone" src="https://upload.wikimedia.org/wikipedia/commons/7/7a/Vodafone_icon.svg" alt="Vodafone Cash" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-block\'"><i class="fa-solid fa-mobile-screen-button" style="display:none"></i>':'<i class="fa-solid '+(a.account_type==='cash'?'fa-money-bill-wave':'fa-wallet')+'"></i>')+'</div><div><b>'+esc(a.account_name)+'</b><small>الرصيد الافتتاحي: '+money(Number(a.opening_balance||0))+' '+esc(cur)+'</small></div></div><strong>'+money(bal(a.id))+' <small>'+esc(cur)+'</small></strong><button type="button" class="mini-btn" style="margin-top:8px;display:block;width:100%;flex:0 0 100%;min-height:38px;visibility:visible;opacity:1" onclick="openSalehReconcile('+a.id+')">مطابقة الرصيد وتسوية الفرق</button></div>').join('');
