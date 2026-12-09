@@ -13,10 +13,10 @@
   function attachPeopleSearch(){
     const modal=document.getElementById("modal");
     if(!modal)return;
-    const lists=Array.from(modal.querySelectorAll(".finance-people-list"));
+    const lists=Array.from(modal.querySelectorAll(".list")).filter(list=>list.querySelector(".saleh-person-card"));
     lists.forEach(list=>{
       if(list.dataset.salehSearchReady==="1")return;
-      const rows=()=>Array.from(list.querySelectorAll(".finance-person-row"));
+      const rows=()=>Array.from(list.querySelectorAll(".saleh-person-card"));
       if(!rows().length)return;
       list.dataset.salehSearchReady="1";
       const input=document.createElement("input");
@@ -27,7 +27,7 @@
       input.style.cssText="width:100%;margin:10px 0 14px;padding:12px 14px;border:1px solid var(--border,#394150);border-radius:10px;background:var(--panel2,#171c23);color:var(--text,#fff);font:inherit;outline:none";
       input.addEventListener("input",()=>{
         const q=norm(input.value);
-        rows().forEach(row=>{row.hidden=!!q&&!norm(row.textContent).includes(q);});
+        rows().forEach(row=>{row.style.display=(!q||norm(row.textContent).includes(q))?"":"none";});
       });
       list.parentNode.insertBefore(input,list);
     });
@@ -36,6 +36,7 @@
   const modalForSearch=document.getElementById("modal");
   if(modalForSearch){
     new MutationObserver(()=>attachPeopleSearch()).observe(modalForSearch,{childList:true,subtree:true});
+    requestAnimationFrame(attachPeopleSearch);
   }
   ["openSalehPeople","openSalehPeopleManagement"].forEach(name=>{
     const original=U[name];
