@@ -147,21 +147,19 @@
       const host=document.getElementById("content");
       if(!host||state.page!=="personalFinance")return;
       injectStyles();
-      const donations=host.querySelector(".saleh-donations-card");
+      const financeRoot=host.querySelector("#salehFinanceRedesign")||host;
+      const donations=financeRoot.querySelector(".saleh-donations-card");
       let launcher=document.getElementById("salehObourLauncher");
       if(!launcher){
         launcher=document.createElement("div");
         launcher.id="salehObourLauncher";
         launcher.className="saleh-obour-launcher";
         launcher.innerHTML='<button id="salehObourToggleButton" type="button" class="gold-btn" onclick="toggleSalehObourSection()" aria-expanded="false"><i class="fa-solid fa-shop"></i> سوق العبور — فتح</button>';
-        if(donations)donations.insertAdjacentElement("afterend",launcher);
-        else host.appendChild(launcher);
       }
       let box=document.getElementById("salehObourDaily");
       if(!box){
         box=document.createElement("div");
         box.id="salehObourDaily";
-        launcher.insertAdjacentElement("afterend",box);
       }
       box.innerHTML=renderCard().replace('id="salehObourDaily" class="card obour-card"','class="card obour-card"');
       box.style.display=obourSectionVisible?"":"none";
@@ -170,8 +168,10 @@
         toggle.innerHTML='<i class="fa-solid fa-shop"></i> سوق العبور '+(obourSectionVisible?'— إخفاء':'— فتح');
         toggle.setAttribute("aria-expanded",obourSectionVisible?"true":"false");
       }
-      // Keep the launcher and its section at the very bottom, after donations.
-      if(donations&&launcher.previousElementSibling!==donations)donations.insertAdjacentElement("afterend",launcher);
+      // Place the launcher and collapsible section strictly after donations,
+      // or at the very end of the finance page when donations are unavailable.
+      const anchor=donations||financeRoot.lastElementChild;
+      if(anchor&&anchor!==launcher&&anchor!==box&&anchor.nextElementSibling!==launcher)anchor.insertAdjacentElement("afterend",launcher);
       if(launcher.nextElementSibling!==box)launcher.insertAdjacentElement("afterend",box);
     };
   }
