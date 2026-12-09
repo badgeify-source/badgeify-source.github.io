@@ -14,7 +14,27 @@
 
   async function ensureSavingsAccount(){
     let a=(state.financeAccounts||[]).find(x=>String(x.account_name||"").trim()==="رصيد سوق العبور");
-    if(a)return a;
+    if(a){
+      // Set the already-agreed saved amount inside the real Obour savings account,
+      // only when the account is still completely empty. Never overwrite existing activity.
+      if(Number(a.opening_balance||0)===0){
+        const movements=await db.from("personal_finance_transactions")
+          .select("id,amount")
+          .eq("user_id",currentUser.id)
+          .eq("account_id",a.id);
+        if(movements.error)throw movements.error;
+        if(!(movements.data||[]).length){
+          const upd=await db.from("personal_finance_accounts")
+            .update({opening_balance:800})
+            .eq("id",a.id).eq("user_id",currentUser.id)
+            .select("*").single();
+          if(upd.error)throw upd.error;
+          a=upd.data;
+          state.financeAccounts=(state.financeAccounts||[]).map(x=>String(x.id)===String(a.id)?a:x);
+        }
+      }
+      return a;
+    }
     const r=await db.from("personal_finance_accounts").insert({
       user_id:currentUser.id,account_name:"رصيد سوق العبور",account_type:"other",opening_balance:0
     }).select("*").single();
