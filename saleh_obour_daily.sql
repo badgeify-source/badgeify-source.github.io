@@ -38,6 +38,9 @@ declare
   v_user uuid := auth.uid();
   v_count integer;
   v_total numeric(14,2);
+  v_savings numeric(14,2);
+  v_transport numeric(14,2);
+  v_food numeric(14,2);
   v_settlement uuid := gen_random_uuid();
 begin
   if v_user is null then
@@ -64,8 +67,13 @@ begin
   where user_id = v_user and id = any(p_entry_ids) and status = 'pending'
   for update;
 
-  select count(*), coalesce(sum(daily_amount),0)
-  into v_count, v_total
+  select
+    count(*),
+    coalesce(sum(daily_amount),0),
+    coalesce(sum(round(daily_amount * 0.50, 2)),0),
+    coalesce(sum(round(daily_amount * 0.30, 2)),0),
+    coalesce(sum(daily_amount - round(daily_amount * 0.50, 2) - round(daily_amount * 0.30, 2)),0)
+  into v_count, v_total, v_savings, v_transport, v_food
   from public.saleh_obour_daily_entries
   where user_id = v_user and id = any(p_entry_ids) and status = 'pending';
 
@@ -77,15 +85,23 @@ begin
   set status = 'paid', paid_at = now()
   where user_id = v_user and id = any(p_entry_ids) and status = 'pending';
 
+  -- 50% savings, 30% transportation, 20% food and drinks.
+  -- The pocket receives its 50% share first, then the two daily expenses are recorded separately.
   insert into public.personal_finance_transactions
     (user_id, account_id, amount, transaction_type, category, description, source_type, source_id, transaction_date, notes)
   values
-    (v_user, p_savings_account_id, v_total / 2, 'income', 'ادخار يومية سوق العبور',
+    (v_user, p_savings_account_id, v_savings, 'income', 'ادخار يومية سوق العبور',
      'نصيب الادخار من يوميات سوق العبور', 'obour_savings', v_settlement::text, current_date,
-     jsonb_build_object('settlement_id',v_settlement,'days',v_count,'split','50/50')::text),
-    (v_user, p_pocket_account_id, v_total / 2, 'income', 'يومية سوق العبور',
-     'نصيب الجيب من يوميات سوق العبور', 'obour_pocket', v_settlement::text, current_date,
-     jsonb_build_object('settlement_id',v_settlement,'days',v_count,'split','50/50')::text);
+     jsonb_build_object('settlement_id',v_settlement,'days',v_count,'split','50/30/20')::text),
+    (v_user, p_pocket_account_id, v_total - v_savings, 'income', 'الجيب - نصيب اليومية',
+     'إضافة نصيب الجيب من يوميات سوق العبور قبل تسجيل المصروفات', 'obour_pocket', v_settlement::text, current_date,
+     jsonb_build_object('settlement_id',v_settlement,'days',v_count,'split','50/30/20')::text),
+    (v_user, p_pocket_account_id, -v_transport, 'expense', 'مواصلات',
+     'مصروف مواصلات من اليومية', 'obour_transport', v_settlement::text, current_date,
+     jsonb_build_object('settlement_id',v_settlement,'days',v_count,'allocation',v_transport)::text),
+    (v_user, p_pocket_account_id, -v_food, 'expense', 'أكل وشرب',
+     'مصروف أكل وشرب من اليومية', 'obour_food', v_settlement::text, current_date,
+     jsonb_build_object('settlement_id',v_settlement,'days',v_count,'allocation',v_food)::text);
 
   return query select v_count, v_total, v_settlement;
 end;
