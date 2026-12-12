@@ -52,7 +52,7 @@
   }
   function openDayModal(received){
     const title=received?"تسجيل يومية تم قبضها":"تسجيل يومية لم يتم قبضها";
-    const body='<div class="finance-modal-shell"><div class="finance-form-intro"><div class="finance-form-icon"><i class="fa-solid fa-shop"></i></div><div><h4>سوق العبور</h4><p>'+(received?"سيتم تسجيل يوم العمل ثم تقسيم اليومية 50% للادخار و50% للجيب.":"سيتم إضافة اليومية إلى المستحقات فقط دون تغيير أي رصيد.")+'</p></div></div><div class="form-grid"><div class="field finance-field finance-required"><label>تاريخ يوم العمل</label><input id="obourWorkDate" type="date" value="'+today()+'"></div><div class="field finance-field finance-required"><label>قيمة اليومية بالجنيه</label><input id="obourDailyAmount" type="number" min="1" step="0.01" value="200"></div></div></div>';
+    const body='<div class="finance-modal-shell"><div class="finance-form-intro"><div class="finance-form-icon"><i class="fa-solid fa-shop"></i></div><div><h4>سوق العبور</h4><p>'+(received?"سيتم تسجيل يوم العمل وتوزيع اليومية: 100 جنيه لسوق العبور، و60 جنيه مواصلات، و40 جنيه أكل وشرب.":"سيتم إضافة اليومية إلى المستحقات فقط دون تغيير أي رصيد.")+'</p></div></div><div class="form-grid"><div class="field finance-field finance-required"><label>تاريخ يوم العمل</label><input id="obourWorkDate" type="date" value="'+today()+'"></div><div class="field finance-field finance-required"><label>قيمة اليومية بالجنيه</label><input id="obourDailyAmount" type="number" min="1" step="0.01" value="200"></div></div></div>';
     W.openModal(title,body,'<button class="ghost-btn" onclick="closeModal()">إلغاء</button><button class="gold-btn" onclick="saveSalehObourDay('+(received?"true":"false")+')">حفظ اليومية</button>');
   }
   W.openSalehObourDay=openDayModal;
