@@ -98,14 +98,14 @@
     W.closeModal();
     const days=Number(result?.settled_days||ids.length);
     const total=Number(result?.total_amount||0);
-    W.showToast("تم قبض "+days+" يوم/أيام بإجمالي "+money0(total)+" جنيه وتقسيمها بالتساوي بين رصيد سوق العبور والجيب.");
+    W.showToast("تم قبض "+days+" يوم/أيام بإجمالي "+money0(total)+" جنيه ووتوزيعها: 50% لسوق العبور، و30% مواصلات، و20% أكل وشرب.");
   }
   W.openSalehObourCollection=function(){
     const rows=W.salehObourEntries.filter(x=>x.status==="pending").slice().sort((a,b)=>String(a.work_date).localeCompare(String(b.work_date)));
     if(!rows.length)return W.showToast("لا توجد يوميات غير مقبوضة حاليًا.");
     const total=rows.reduce((s,x)=>s+Number(x.daily_amount||0),0);
     const list=rows.map(x=>'<label class="obour-pending-row"><input type="checkbox" class="obour-entry-check" value="'+esc0(x.id)+'" checked><span>'+esc0(fmtDate(x.work_date))+'</span><b>'+money0(x.daily_amount)+' ج</b></label>').join("");
-    const body='<div class="finance-modal-shell"><div class="finance-form-intro"><div class="finance-form-icon"><i class="fa-solid fa-layer-group"></i></div><div><h4>تجميع اليوميات غير المقبوضة</h4><p>حدد الأيام التي قبضتها الآن. سيتم توزيع نصف إجمالي المبلغ على رصيد سوق العبور والنصف الآخر على الجيب.</p></div></div><div class="obour-select-actions"><button type="button" class="mini-btn" onclick="salehObourSelectAll(true)">تحديد الكل</button><button type="button" class="mini-btn" onclick="salehObourSelectAll(false)">إلغاء التحديد</button></div><div class="obour-pending-list">'+list+'</div><div class="obour-total-line"><span>إجمالي الأيام المحددة</span><b id="obourSelectedTotal">'+money0(total)+' جنيه</b></div></div>';
+    const body='<div class="finance-modal-shell"><div class="finance-form-intro"><div class="finance-form-icon"><i class="fa-solid fa-layer-group"></i></div><div><h4>تجميع اليوميات غير المقبوضة</h4><p>حدد الأيام التي قبضتها الآن. سيتم توزيع كل يومية محددة: 50% لسوق العبور، و30% مواصلات، و20% أكل وشرب.</p></div></div><div class="obour-select-actions"><button type="button" class="mini-btn" onclick="salehObourSelectAll(true)">تحديد الكل</button><button type="button" class="mini-btn" onclick="salehObourSelectAll(false)">إلغاء التحديد</button></div><div class="obour-pending-list">'+list+'</div><div class="obour-total-line"><span>إجمالي الأيام المحددة</span><b id="obourSelectedTotal">'+money0(total)+' جنيه</b></div></div>';
     W.openModal("تجميع اليوميات",body,'<button class="ghost-btn" onclick="closeModal()">إلغاء</button><button class="gold-btn" onclick="settleSelectedSalehObour()">تأكيد القبض والتقسيم</button>');
     document.querySelectorAll(".obour-entry-check").forEach(el=>el.addEventListener("change",updateSelectedTotal));
   };
@@ -118,7 +118,7 @@
   W.settleSelectedSalehObour=async function(){
     if(busy)return;
     const ids=selectedIds();if(!ids.length)return W.showToast("حدد يومية واحدة على الأقل.",true);
-    if(!confirm("تأكيد قبض اليوميات المحددة وتقسيم المبلغ 50% للادخار و50% للجيب؟"))return;
+    if(!confirm("تأكيد قبض اليوميات المحددة وتوزيع المبلغ: 50% لسوق العبور، و30% مواصلات، و20% أكل وشرب؟"))return;
     busy=true;
     try{await settleEntries(ids);}
     catch(e){console.error("Obour settlement:",e);W.showToast(e.message||"تعذر تجميع اليوميات.",true);}
